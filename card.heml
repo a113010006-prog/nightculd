@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 會員卡翻轉動畫</title>
+    <style>
+        :root {
+            --card-width: 440px;
+            --card-height: 270px;
+            --gold-light: #e6c27a;
+            --gold-dark: #a67c00;
+            --blue-light: #164e7a;
+            --blue-dark: #07233d;
+            --red-back: #5e111a;
+            --red-box-stroke: #db2828;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f4f5f7;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* 3D 容器 */
+        .card-container {
+            width: var(--card-width);
+            height: var(--card-height);
+            perspective: 1200px;
+        }
+
+        /* 卡片本體 */
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.9s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-radius: 12px;
+        }
+
+        /* 滑鼠懸停觸發翻轉 */
+        .card-container:hover .card {
+            transform: rotateY(180deg);
+        }
+
+        /* 正反面共用樣式 */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* ==================== 
+           正面樣式 
+           ==================== */
+        .card-front {
+            background: linear-gradient(135deg, var(--blue-light), var(--blue-dark));
+            display: flex;
+            flex-direction: column;
+            color: white;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        /* 金色幾何圖形 (右側) */
+        .card-front::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+            clip-path: polygon(100% 0, 100% 100%, 25% 100%, 55% 50%, 25% 0);
+            z-index: 1;
+        }
+
+        .front-content {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+        }
+
+        .logo-title {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .logo-subtitle {
+            font-size: 10px;
+            color: #b0c4de;
+            letter-spacing: 0.5px;
+        }
+
+        .tier-text {
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            margin-top: 30px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        }
+
+        .tier-text .gold {
+            color: var(--gold-light);
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .user-name {
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .user-id {
+            font-size: 18px;
+            letter-spacing: 1px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* ==================== 
+           背面樣式 
+           ==================== */
+        .card-back {
+            background: linear-gradient(135deg, #7a1a21, var(--red-back));
+            transform: rotateY(180deg);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 頂部銀色條紋 */
+        .silver-stripe {
+            width: 100%;
+            height: 45px;
+            background: linear-gradient(to bottom, #f0f0f0, #b8b8b8, #e0e0e0);
+            margin-top: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 簽名區塊 */
+        .signature-container {
+            margin-top: 40px;
+            padding: 0 30px;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .white-box {
+            background: #fff;
+            width: 200px;
+            height: 55px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-left: 15px;
+            box-sizing: border-box;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+        }
+
+        .valid-text {
+            color: #333;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .auth-text {
+            color: #666;
+            font-size: 10px;
+        }
+
+        .back-id {
+            color: #e0e0e0;
+            font-size: 24px;
+            font-family: 'Courier New', Courier, monospace;
+            margin-left: 20px;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* SVG 紅框動畫 */
+        .svg-overlay {
+            position: absolute;
+            top: -10px;
+            left: 205px; /* 對齊數字位置 */
+            width: 140px;
+            height: 75px;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .red-box {
+            fill: none;
+            stroke: var(--red-box-stroke);
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            /* 總長度大約 400，用以做描繪動畫 */
+            stroke-dasharray: 450;
+            stroke-dashoffset: 450;
+            /* 動畫過渡：延遲 0.4秒 等卡片翻過來才開始畫 */
+            transition: stroke-dashoffset 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
+        }
+
+        /* 當卡片翻轉後，啟動紅框繪製動畫 */
+        .card-container:hover .red-box {
+            stroke-dashoffset: 0;
+        }
+
+        .footer-text {
+            margin-top: auto;
+            margin-bottom: 25px;
+            padding: 0 30px;
+            color: #d1d1d1;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-container">
+        <div class="card">
+            
+            <!-- 卡片正面 -->
+            <div class="card-face card-front">
+                <div class="front-content">
+                    <div class="logo-area">
+                        <!-- 地球圖示 SVG -->
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        <div class="logo-text">
+                            <span class="logo-title">GLOBE</span>
+                            <span class="logo-subtitle">MEMBERS CLUB</span>
+                        </div>
+                    </div>
+
+                    <div class="tier-text">
+                        PLATINUM <span class="gold">MEMBER</span>
+                    </div>
+                    
+                    <div class="user-info">
+                        <div class="user-name">WANG WEI-LUN</div>
+                        <div class="user-id">123456</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片背面 -->
+            <div class="card-face card-back">
+                <!-- 頂部銀色區塊 -->
+                <div class="silver-stripe"></div>
+                
+                <div class="signature-container">
+                    <div class="white-box">
+                        <div class="valid-text">VALID UNTIL: 12/26</div>
+                        <div class="auth-text">AUTHORIZED SIGNATURE</div>
+                    </div>
+                    
+                    <div class="back-id">123456</div>
+
+                    <!-- SVG 動態框線 -->
+                    <svg class="svg-overlay" viewBox="0 0 140 75">
+                        <!-- 矩形位置精準包圍 123456 數字，並跨越到白色區塊邊緣 -->
+                        <rect class="red-box" x="5" y="10" width="125" height="55" rx="4" />
+                    </svg>
+                </div>
+
+                <div class="footer-text">
+                    MEMBER SERVICES: 1-800-555-0199
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>
